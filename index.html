@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1017">
+  <title>Latency-Aware LOB | Research Prototype</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Latency-Aware LOB home">
+        <span class="brand-mark">L</span>
+        <span>LOB<span class="brand-light"> LAB</span></span>
+      </a>
+      <div class="topbar-right">
+        <span class="demo-badge"><span class="pulse"></span><span id="demo-badge">SYNTHETIC DEMO</span></span>
+        <span class="topbar-divider"></span>
+        <span class="topbar-caption">Research prototype <span class="mono">v0.1</span></span>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-heading">
+        <div>
+          <div class="eyebrow">MARKET MICROSTRUCTURE · EXPERIMENT WORKSPACE</div>
+          <h1>Latency-aware <span>price movement</span></h1>
+          <p class="subtitle">Explore how order-book signals, inference time, and execution delay shape short-horizon outcomes.</p>
+        </div>
+        <div class="heading-actions">
+          <button id="upload-trigger" class="button button-secondary upload-button" type="button">Load event CSV</button>
+          <input id="event-file" class="visually-hidden" type="file" accept=".csv,text/csv" tabindex="-1" aria-label="Select event CSV file">
+          <label class="delay-control" for="delay-select">
+            <span>Execution delay</span>
+            <select id="delay-select" aria-label="Simulated execution delay">
+              <option value="0">0 ticks</option>
+              <option value="1">1 tick</option>
+              <option value="2" selected>2 ticks</option>
+              <option value="4">4 ticks</option>
+              <option value="6">6 ticks</option>
+            </select>
+          </label>
+          <button id="regenerate" class="button button-primary" type="button">
+            <span class="refresh-icon" aria-hidden="true">↻</span> Regenerate
+          </button>
+        </div>
+      </section>
+
+      <div class="notice">
+        <span class="notice-icon" aria-hidden="true">i</span>
+        <span id="notice-copy">Illustrative results from deterministic synthetic data. Run the separate Nasdaq ITCH experiment below for historical-feed results; neither is a trading recommendation.</span>
+        <span id="seed-label" class="notice-seed mono"></span>
+      </div>
+
+      <section class="card nasdaq-card" aria-labelledby="nasdaq-heading">
+        <div class="card-heading">
+          <div>
+            <div class="section-kicker">HISTORICAL DATA · OFFLINE RESEARCH</div>
+            <h2 id="nasdaq-heading">Nasdaq ITCH benchmark</h2>
+          </div>
+          <span class="module-state state-demo">6,115,981 VALID MESSAGES</span>
+        </div>
+        <p class="nasdaq-description">Nasdaq-hosted legacy ITCH 1.x ASCII sample from 2003-01-03. Reconstruct a selected symbol's order book, train Logistic Regression, XGBoost, and GRU, then compare them with the imbalance rule using a queue-aware offline replay.</p>
+        <div class="nasdaq-controls">
+          <label for="nasdaq-symbol">Symbol
+            <select id="nasdaq-symbol" aria-label="Nasdaq symbol">
+              <option value="MSFT">MSFT</option>
+              <option value="CSCO">CSCO</option>
+            </select>
+          </label>
+          <button id="nasdaq-run" class="button button-primary" type="button">Run 6.1M-message experiment</button>
+          <span id="nasdaq-status" role="status" aria-live="polite">Local research API has not been checked.</span>
+        </div>
+        <progress id="nasdaq-progress" class="nasdaq-progress" value="0" max="100" hidden></progress>
+        <div id="nasdaq-results" class="nasdaq-results" hidden>
+          <div id="nasdaq-summary" class="nasdaq-summary"></div>
+          <div class="table-scroll">
+            <table class="nasdaq-table">
+              <thead><tr><th>MODEL</th><th>TEST ACC</th><th>MACRO F1</th><th>P95</th><th>NET P&amp;L</th><th>FILLS / ORDERS</th></tr></thead>
+              <tbody id="nasdaq-model-rows"></tbody>
+            </table>
+          </div>
+          <div id="nasdaq-simulation-note" class="table-note"></div>
+          <div id="nasdaq-book-example" class="nasdaq-book-example"></div>
+        </div>
+      </section>
+
+      <section class="kpi-grid" aria-label="Selected model summary">
+        <article class="card kpi-card">
+          <div class="kpi-label">TEST ACCURACY <span class="info" title="Fraction of held-out test labels predicted correctly">i</span></div>
+          <div class="kpi-value" id="kpi-accuracy">--</div>
+          <div class="kpi-foot"><span class="dot dot-blue"></span> Chronological holdout</div>
+        </article>
+        <article class="card kpi-card">
+          <div class="kpi-label">INFERENCE P95 <span class="info" title="Measured in this browser; hardware and load affect results">i</span></div>
+          <div class="kpi-value" id="kpi-latency">--<small> ms</small></div>
+          <div class="kpi-foot"><span class="dot dot-violet"></span> Browser-measured · illustrative</div>
+          <div class="latency-detail" id="latency-breakdown">Feature and inference latency components</div>
+        </article>
+        <article class="card kpi-card">
+          <div class="kpi-label">SIMULATED NET P&amp;L</div>
+          <div class="kpi-value" id="kpi-pnl">--</div>
+          <div class="kpi-foot"><span class="dot dot-green"></span> After modeled costs · bps</div>
+        </article>
+        <article class="card kpi-card">
+          <div class="kpi-label">TEST PREDICTIONS</div>
+          <div class="kpi-value" id="kpi-count">--</div>
+          <div class="kpi-foot"><span class="dot dot-amber"></span> 70 / 15 / 15 time split</div>
+        </article>
+      </section>
+
+      <section class="card architecture-card" id="architecture">
+        <div class="card-heading">
+          <div>
+            <div class="section-kicker">SYSTEM ARCHITECTURE</div>
+            <h2>End-to-end research pipeline</h2>
+          </div>
+          <span id="architecture-status" class="architecture-status"><i></i> Synthetic prototype path is runnable</span>
+        </div>
+        <div class="pipeline" aria-label="Project data and prediction pipeline">
+          <div class="pipeline-node"><span class="node-index">01</span><strong>Market events</strong><small>Historical feed / generated demo</small></div>
+          <span class="pipeline-arrow" aria-hidden="true">→</span>
+          <div class="pipeline-node"><span class="node-index">02</span><strong>LOB reconstruction</strong><small>Timestamped book snapshots</small></div>
+          <span class="pipeline-arrow" aria-hidden="true">→</span>
+          <div class="pipeline-node"><span class="node-index">03</span><strong>Features &amp; labels</strong><small>18 causal features · UP / DOWN / STABLE</small></div>
+          <span class="pipeline-arrow" aria-hidden="true">→</span>
+          <div class="pipeline-node"><span class="node-index">04</span><strong>Model predictions</strong><small>Prediction record + confidence</small></div>
+          <span class="pipeline-arrow" aria-hidden="true">→</span>
+          <div class="pipeline-node"><span class="node-index">05</span><strong>Latency-aware simulator</strong><small>Delayed execution · shared costs</small></div>
+          <span class="pipeline-arrow" aria-hidden="true">→</span>
+          <div class="pipeline-node"><span class="node-index">06</span><strong>Evaluation dashboard</strong><small>Metrics · latency · net P&amp;L</small></div>
+        </div>
+        <div class="architecture-details">
+          <article class="architecture-module">
+            <div class="module-top"><span class="module-number">A</span><span class="module-state state-demo">DEMO PATH</span></div>
+            <h3>Data ingestion &amp; book</h3>
+            <p>Browser demo accepts CSV; the separate local backend parses the provided Nasdaq-hosted legacy ITCH 1.x fixed-width sample and reconstructs the selected symbol's book.</p>
+            <div class="contract"><span>Snapshot</span><code>timestamp · bids[] · asks[] · mid · spread</code></div>
+          </article>
+          <article class="architecture-module">
+            <div class="module-top"><span class="module-number">B</span><span class="module-state state-demo">IMPLEMENTED</span></div>
+            <h3>Features, labels &amp; splits</h3>
+            <p>18 causal book/price features; labels use a five-snapshot forward horizon. Chronological 70/15/15 partitions purge horizon-crossing boundaries; scaling fits on train only.</p>
+            <div class="contract"><span>Split</span><code>70% train · 15% validation · 15% test</code></div>
+          </article>
+          <article class="architecture-module">
+            <div class="module-top"><span class="module-number">C</span><span class="module-state state-demo">IMPLEMENTED</span></div>
+            <h3>Models &amp; inference</h3>
+            <p>Local Python experiment trains Logistic Regression, XGBoost, and GRU and compares them with an imbalance-rule baseline; inference p95 is measured on the local host.</p>
+            <div class="contract"><span>Record</span><code>timestamp · class · confidence · latency</code></div>
+          </article>
+          <article class="architecture-module">
+            <div class="module-top"><span class="module-number">D</span><span class="module-state state-demo">RESEARCH REPLAY</span></div>
+            <h3>Execution &amp; evaluation</h3>
+            <p>Offline passive-order replay estimates queue priority, partial fills, fees, spread, inference/routing delay, and book-walk exits. These explicit assumptions are not production execution guarantees.</p>
+            <div class="contract"><span>Outputs</span><code>accuracy · macro F1 · p95 · cumulative net bps</code></div>
+          </article>
+        </div>
+        <div class="architecture-foot"><span>Interface boundary: Part 1 owns book snapshots; Part 4 defines the prediction record consumed by the simulator.</span><span>Nasdaq sample adapter is legacy ITCH 1.x, not ITCH 5.0; research-only.</span></div>
+        <div class="data-ingest-row">
+          <div><strong>Event-feed input</strong><span>CSV columns: timestamp, type, order_id, side, price, size · ADD / UPDATE / CANCEL / TRADE</span></div>
+          <span id="data-status" role="status" aria-live="polite">Synthetic feed replayed into 900 snapshots.</span>
+        </div>
+        <details class="architecture-reference">
+          <summary>Feature, model, and evaluation scope</summary>
+          <div class="reference-grid">
+            <div><strong>18 causal features</strong><span>Book imbalance, spread, momentum, micro-edge, returns (1/5/10/20), volatility (5/20), bid/ask depth, depth imbalance, relative spread, imbalance/spread changes, microprice offset, signed flow.</span></div>
+            <div><strong>Prediction targets</strong><span>UP / DOWN / STABLE from the next five snapshots. Horizon-overlapping rows at chronological split boundaries are purged.</span></div>
+            <div><strong>Model comparison</strong><span>Browser demo: Logistic Regression and rule baseline. Local Nasdaq experiment: Logistic Regression, XGBoost, GRU, and rule baseline.</span></div>
+            <div><strong>Evaluation and costs</strong><span>Held-out accuracy, validation accuracy, macro F1, local-host p95 inference, queue fills, fees, routing delay, and cumulative net bps.</span></div>
+          </div>
+        </details>
+      </section>
+
+      <section class="main-grid">
+        <article class="card chart-card">
+          <div class="card-heading">
+            <div>
+              <div class="section-kicker">PRICE &amp; SIGNAL</div>
+              <h2>Mid-price timeline</h2>
+            </div>
+            <div class="legend">
+              <span><i class="legend-line line-price"></i> Mid-price</span>
+              <span><i class="legend-dot"></i> Selected snapshot</span>
+            </div>
+          </div>
+          <div class="chart-wrap price-chart-wrap">
+            <canvas id="price-chart" aria-label="Mid-price timeline for selected data source"></canvas>
+          </div>
+          <div class="chart-axis"><span>Earlier events</span><span>Chronological →</span><span>Later events</span></div>
+          <div class="split-legend">
+            <span><i class="split-chip train-chip"></i> Train 70%</span>
+            <span><i class="split-chip val-chip"></i> Validation 15%</span>
+            <span><i class="split-chip test-chip"></i> Test 15%</span>
+          </div>
+        </article>
+
+        <article class="card book-card">
+          <div class="card-heading">
+            <div>
+              <div class="section-kicker">BOOK SNAPSHOT <span class="live-dot"></span></div>
+              <h2>Limit order book</h2>
+            </div>
+            <span class="snapshot-time mono" id="snapshot-time">--</span>
+          </div>
+          <div class="book-instrument">
+            <span class="instrument-symbol" id="instrument-symbol">SYN</span>
+            <span class="instrument-name" id="instrument-name">Synthetic asset</span>
+            <span class="book-spread mono" id="book-spread">--</span>
+          </div>
+          <div class="book-head"><span>PRICE</span><span>SIZE</span></div>
+          <div id="asks" class="book-side asks" aria-label="Ask levels"></div>
+          <div class="mid-row"><span>MID</span><strong id="book-mid" class="mono">--</strong></div>
+          <div id="bids" class="book-side bids" aria-label="Bid levels"></div>
+          <div class="book-foot"><span id="book-depth-label">5 levels · reconstructed book</span><span class="mono">USD</span></div>
+          <div class="imbalance">
+            <div class="imbalance-label"><span>Book imbalance</span><strong id="book-imbalance" class="mono">--</strong></div>
+            <div class="imbalance-track"><span id="imbalance-bar"></span><i></i></div>
+            <div class="imbalance-ends"><span>SELL PRESSURE</span><span>BUY PRESSURE</span></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="lower-grid">
+        <article class="card model-card">
+          <div class="card-heading">
+            <div>
+              <div class="section-kicker">MODEL EVALUATION</div>
+              <h2>Baseline comparison</h2>
+            </div>
+            <label class="model-picker" for="model-select">
+              <span>Inspect</span>
+              <select id="model-select" aria-label="Select model to inspect">
+                <option value="logistic">Logistic regression</option>
+                <option value="rule">Imbalance rule</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>MODEL</th><th>TEST ACC</th><th>VAL ACC</th><th>MACRO F1</th><th>P95 LATENCY</th><th>NET P&amp;L</th></tr>
+              </thead>
+              <tbody id="model-rows"></tbody>
+            </table>
+          </div>
+          <div class="table-note">Execution begins after measured inference plus the selected routing delay; P&amp;L includes 1.5 bps round-trip fees, spread, and slippage.</div>
+        </article>
+
+        <article class="card prediction-card">
+          <div class="card-heading">
+            <div>
+              <div class="section-kicker">HELD-OUT EXAMPLE</div>
+              <h2>Prediction record</h2>
+            </div>
+            <span class="record-tag">Part 4 interface</span>
+          </div>
+          <div class="prediction-output">
+            <div class="prediction-class" id="prediction-class">--</div>
+            <div class="prediction-confidence"><strong id="prediction-confidence">--</strong><span>confidence</span></div>
+          </div>
+          <div class="confidence-track"><span id="confidence-bar"></span></div>
+          <div class="record-fields">
+            <div><span>Event timestamp</span><strong id="prediction-timestamp" class="mono">--</strong></div>
+            <div><span>Inference latency</span><strong id="prediction-latency" class="mono">--</strong></div>
+            <div><span>Actual label</span><strong id="prediction-actual">--</strong></div>
+            <div><span>Book imbalance</span><strong id="prediction-imbalance" class="mono">--</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card equity-card">
+        <div class="card-heading">
+          <div>
+            <div class="section-kicker">COST-AWARE BACKTEST</div>
+            <h2>Illustrative cumulative net return</h2>
+          </div>
+          <span class="return-unit">BASIS POINTS</span>
+        </div>
+        <div class="chart-wrap equity-chart-wrap"><canvas id="equity-chart" aria-label="Cumulative illustrative net return"></canvas></div>
+        <div class="chart-axis"><span>Test period start</span><span>After modeled execution costs</span><span>Test period end</span></div>
+      </section>
+    </main>
+
+    <footer>
+      <span>LOB LAB <span class="footer-divider">/</span> Prototype for research demonstration</span>
+      <span id="footer-data-note">Generated data only · No live market connection · No investment advice</span>
+    </footer>
+  </div>
+</body>
+</html>

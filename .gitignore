@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+
+# Nasdaq sample archive: download from Nasdaq; redistribution terms are unverified.
+data/raw/nasdaq_itch1_20030103.zip
+data/raw/*.download
