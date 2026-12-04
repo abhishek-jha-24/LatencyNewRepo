@@ -736,7 +736,9 @@ function drawEquityChart(values) {
 }
 
 async function runNasdaqExperiment() {
-  const api = "http://127.0.0.1:8001";
+  const api = window.location.protocol === "file:"
+    ? "http://127.0.0.1:8001"
+    : window.location.origin;
   elements.nasdaqRun.disabled = true;
   elements.nasdaqProgress.hidden = false;
   elements.nasdaqProgress.value = 0;

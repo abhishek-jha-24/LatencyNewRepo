@@ -8,11 +8,12 @@ import traceback
 import uuid
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 
 from research_pipeline import ARCHIVE, EXPECTED_MESSAGES, EXPECTED_PHYSICAL_LINES, run_research_pipeline
 
-app = Flask(__name__)
+ROOT = Path(__file__).resolve().parent
+app = Flask(__name__, static_folder=None)
 jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
 allowed_origins = {
@@ -33,6 +34,22 @@ def add_local_cors(response):
     return response
 
 
+@app.get("/")
+@app.get("/index.html")
+def website():
+    return send_from_directory(ROOT, "index.html")
+
+
+@app.get("/app.js")
+def javascript():
+    return send_from_directory(ROOT, "app.js")
+
+
+@app.get("/styles.css")
+def stylesheet():
+    return send_from_directory(ROOT, "styles.css")
+
+
 @app.get("/api/health")
 def health():
     return jsonify({
@@ -42,7 +59,7 @@ def health():
         "dataset_rows": EXPECTED_MESSAGES,
         "archive_physical_lines": EXPECTED_PHYSICAL_LINES,
         "protocol": "Nasdaq ITCH 1.x legacy fixed-width ASCII",
-        "output_directory": str(Path(__file__).resolve().parent / "data" / "processed"),
+        "output_directory": str(ROOT / "data" / "processed"),
     })
 
 

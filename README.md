@@ -17,7 +17,7 @@ Use Python 3.10+ and run these from the project directory:
    python -m pip install -r requirements.txt
    ```
 
-2. Download and verify the Nasdaq sample:
+2. Download and verify the Nasdaq sample once on each computer:
 
    ```powershell
    python download_dataset.py
@@ -25,23 +25,17 @@ Use Python 3.10+ and run these from the project directory:
 
    The downloader retrieves the official sample and verifies its SHA-256 before saving it under `data/raw/`. The archive is not committed to this repository because its redistribution terms have not been independently verified.
 
-3. Start the website:
-
-   ```powershell
-   python -m http.server 8000
-   ```
-
-   Open `http://localhost:8000`.
-
-4. Start the local research API in a second terminal:
+3. Start the website and API together:
 
    ```powershell
    python server.py
    ```
 
-5. In the **Nasdaq ITCH benchmark** panel, choose MSFT or CSCO and click **Run 6.1M-message experiment**. The page shows ingest/training progress and reports the test metrics and replay assumptions when complete.
+   Open `http://127.0.0.1:8001`. The same server hosts the website and its research API, so no separate static server is needed.
 
-The website's synthetic demonstration works without the Python API. The Nasdaq experiment requires the API on `127.0.0.1:8001`; it does not transmit the dataset or results to a remote service. Generated model files and experiment results are saved under `data/processed/`.
+4. In the **Nasdaq ITCH benchmark** panel, choose MSFT or CSCO and click **Run 6.1M-message experiment**. The page shows ingest/training progress and reports test metrics and replay assumptions when complete.
+
+The browser-only synthetic demonstration also works by opening `index.html` directly. The Nasdaq experiment requires `python server.py` to remain running; it does not transmit the dataset or results to a remote service. Generated model files and experiment results are saved under `data/processed/`.
 
 ## Dataset and adapter scope
 
